@@ -1,0 +1,7 @@
+interface:
+  display_name: "Career Automation"
+  short_description: "Auditable job-search workflow automation"
+  default_prompt: "Use $career-automation to prepare a safe, deduplicated job-search batch for my approval."
+
+policy:
+  allow_implicit_invocation: true
