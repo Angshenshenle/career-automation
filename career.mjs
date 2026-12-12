@@ -16,7 +16,7 @@
 
 import path from "node:path";
 import fs from "node:fs/promises";
-import { WORK, CAREER, NOTION, PLAT, platOf, today, hhmm, addDays, runDir, dayDir, loadConfig, DEFAULT_THROTTLE } from "./lib/config.mjs";
+import { WORK, CAREER, NOTION, PLAT, platOf, today, hhmm, addDays, runDir, dayDir, loadConfig, DEFAULT_THROTTLE, careerPath } from "./lib/config.mjs";
 import { wait, rnd, waitR, waitUntil, click, norm, readJson, writeJson, resume, parseRange, argv, salutationSafe } from "./lib/util.mjs";
 import { openTask, singlePage, coKeys, hitKeys, bossEnterFromJob, bossOpenByName, bossOpenFast, bossBuildChatIndex, readBoss, readJobMeta, bossSend, lpEnterFromJob, readLp, lpSend, riskOf } from "./lib/ego.mjs";
 import { pullAll, pullAllStable, readRows, setProps, followupOps, createRow, isRowId } from "./lib/notion.mjs";
@@ -91,7 +91,7 @@ async function cmdNotion() {
     // fast 模式：approved plan 按 id 直写，跳过开头 pullAll（SaveTransactions 对同一属性覆盖写=天然幂等）
     // 适用于「已确认全部是遗留旧值」的大批量分块；末尾统一全库校验，不逐批回读，显著提速
     if (A.fast === "1" && A.plan) {
-      const planPath = path.resolve(A.plan);
+      const planPath = careerPath(A.plan);
       const plan = await readJson(planPath, null);
       if (!plan || !Array.isArray(plan)) return err("缺 plan 文件：" + planPath);
       let picked = plan.filter((p) => p.id && p.newDir);
@@ -113,7 +113,7 @@ async function cmdNotion() {
     let targets = []; // [{id, co, ind}]
     if (A.plan) {
       // plan 模式：从 dir-reclassify-plan.json 按置信度筛选，按 id 精确写（覆盖历史任意日期）
-      const planPath = path.resolve(A.plan);
+      const planPath = careerPath(A.plan);
       const plan = await readJson(planPath, null);
       if (!plan || !Array.isArray(plan)) return err("缺 plan 文件：" + planPath);
       const confs = String(A.conf || "high").split(",").map((s) => s.trim());
@@ -136,7 +136,7 @@ async function cmdNotion() {
       log(`待写 ${targets.length} 条（本批 ${picked.length} 条中，已正确写入的自动跳过）`);
     } else {
       // 默认模式：只写「今天投递 且 具体方向为空」的行，按 dir-map.json 的公司名匹配
-      const mapPath = A.map ? path.resolve(A.map) : path.join(await runDir(), "dir-map.json");
+      const mapPath = A.map ? careerPath(A.map) : path.join(await runDir(), "dir-map.json");
       const map = await readJson(mapPath, null);
       if (!map || !Array.isArray(map)) return err("缺行业映射文件：" + mapPath);
       const indByCo = {};
@@ -441,7 +441,7 @@ async function landingOk(page, plat) {
 async function cmdVerify() {
   const plat = (A.plat || "boss").toLowerCase();
   const d = await runDir("scan");
-  const jobs = (await readJson(A.jobs ? path.resolve(A.jobs) : d + "cand.json", [])) || [];
+  const jobs = (await readJson(A.jobs ? careerPath(A.jobs) : d + "cand.json", [])) || [];
   const list = jobs.filter((j) => platOf(j.href) === (plat === "boss" ? PLAT.BOSS : PLAT.LP));
   const { start, end } = parseRange(A.range, list.length);
   const outFile = d + `verify-${plat}.json`;
@@ -608,7 +608,7 @@ async function cmdApply() {
   // 旧两段式 verify 一次 + apply 一次，每岗耗 2 次配额（8 次/时只能投 4 个）；合并后 1 次配 1 个。
   // 要从头走老流程（先 verify 再看结果）加 --legacy。
   const merged = plat === "LIEPIN" && !A.legacy && A.merged !== "0" && A.merged !== 0;
-  const greetFile = A.greet ? path.resolve(A.greet) : null;
+  const greetFile = A.greet ? careerPath(A.greet) : null;
   if (!greetFile) return err("缺 --greet 招呼语文件");
   let jobs = (await readJson(greetFile, [])) || [];
   const rawN = jobs.length;
@@ -750,6 +750,11 @@ async function cmdApply() {
       if (badStage) {
         await rs.add({ ...rec, status: "bad-stage", note: badStage });
         log(JSON.stringify({ co: rec.co, s: "bad-stage", why: badStage }));
+        continue;
+      }
+      if (A.dry) {
+        await rs.add({ ...rec, status: "dry-ok", note: "核验通过未发送（--dry）" });
+        log(JSON.stringify({ co: rec.co, s: "dry-ok" }));
         continue;
       }
       if (plat === "BOSS") {
@@ -929,7 +934,7 @@ async function cmdFollowup() {
   //  ③ plan 文件自带 msg，不再依赖 followup-queue.json 的链接。
   // plan 条目：{ id, co, role, msg, round?, plat? }
   if (sub === "run") {
-    const planFile = A.ids ? path.resolve(A.ids) : path.join(CAREER, "approved.json");
+    const planFile = A.ids ? careerPath(A.ids) : path.join(CAREER, "approved.json");
     const raw = (await readJson(planFile, null)) || [];
     const plan = Array.isArray(raw) ? raw : [];
     if (!plan.length) return err(`缺 plan 文件（[{id,co,role,msg,round}]）：${planFile}`);
@@ -1141,7 +1146,7 @@ async function cmdFollowup() {
   }
 
   if (sub === "send") {
-    const approved = A.ids ? (await readJson(path.resolve(A.ids), [])) : (await readJson(path.join(CAREER, "approved.json"), [])) || [];
+    const approved = A.ids ? (await readJson(careerPath(A.ids), [])) : (await readJson(path.join(CAREER, "approved.json"), [])) || [];
     const set = new Set(approved.map(String));
     if (!set.size) return err("缺 approved.json（要发的 id 列表），退出");
     items = items.filter((x) => set.has(x.id) || set.has(x.co));
