@@ -43,9 +43,44 @@
 ## 快速检查
 
 ```bash
+npm install
 npm run check
 npm test
 ```
+
+## 客户试用流程
+
+```bash
+node career.mjs setup \
+  --resume "C:\path\resume.pdf" \
+  --cities "上海,杭州" \
+  --directions "AI产品经理,FDE" \
+  --salary-min 10 \
+  --salary-max 20 \
+  --max-jobs 10
+
+node career.mjs doctor
+```
+
+Agent 随后读取 `private/resume.txt`，让用户确认履历事实。BOSS 登录使用：
+
+```json
+{"cmd":"login","plat":"boss"}
+```
+
+用户完成扫码后，用：
+
+```json
+{"cmd":"login","plat":"boss","check":"1"}
+```
+
+第一次准备候选：
+
+```bash
+node career.mjs run --plat boss --cities "上海,杭州" --range 0-5
+```
+
+`run` 只扫岗、初筛和核验，不发送消息。详细说明见 [用户指南](docs/USER-GUIDE.md)。
 
 ## 给其他使用者
 
@@ -61,4 +96,4 @@ npm test
 
 ## 版本
 
-首个可运行版本计划为 `v0.1.0`。许可证将在发布前确定；公开可读不等于允许复制、修改或再分发。
+当前为客户试用版 `v0.1.0`。许可证将在正式对外发布前确定；公开可读不等于允许复制、修改或再分发。

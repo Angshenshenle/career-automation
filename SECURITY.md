@@ -5,6 +5,7 @@
 - Notion space、user、collection、view 或页面 ID；
 - Cookie、Authorization、Token、密码；
 - `config.json`、`cmd.json`、`approved.json`；
+- `private/`、简历原文件、`resume.txt`、`facts.json`、`ledger.json`；
 - `runs/`、截图、真实聊天和候选人信息；
 - 个人履历事实库和真实招呼语。
 

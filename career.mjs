@@ -16,16 +16,21 @@
 
 import path from "node:path";
 import fs from "node:fs/promises";
-import { WORK, CAREER, NOTION, PLAT, platOf, today, hhmm, addDays, runDir, dayDir, loadConfig, DEFAULT_THROTTLE, careerPath } from "./lib/config.mjs";
+import { WORK, CAREER, NOTION, PLAT, platOf, today, hhmm, addDays, runDir, dayDir, loadConfig, DEFAULT_THROTTLE, careerPath, notionEnabled } from "./lib/config.mjs";
 import { wait, rnd, waitR, waitUntil, click, norm, readJson, writeJson, resume, parseRange, argv, salutationSafe } from "./lib/util.mjs";
 import { openTask, singlePage, coKeys, hitKeys, bossEnterFromJob, bossOpenByName, bossOpenFast, bossBuildChatIndex, readBoss, readJobMeta, bossSend, lpEnterFromJob, readLp, lpSend, riskOf } from "./lib/ego.mjs";
 import { pullAll, pullAllStable, readRows, setProps, followupOps, createRow, isRowId } from "./lib/notion.mjs";
 import { screenCard, buildLibrary, salaryOk, salaryRange, decodeBossSalary, ALLOW, DENY, OUTSOURCE, JUNK_TITLE, ROLE_OK, AIISH, EXP_BAD, EDU_BAD, GRAD_BAD, GRAD_GOOD, PARTTIME, stageBad, PROFILE } from "./lib/gate.mjs";
 import { createLpGuard, isBlockLanding, LP_LIMITS } from "./lib/lpguard.mjs";
+import { setupWorkflow, doctor } from "./lib/onboarding.mjs";
+import { localRecordId, markLocalFollowup, readLocalLedger, readLocalRows, upsertApplication } from "./lib/local-ledger.mjs";
+
+const PRIVATE_DIR = path.join(CAREER, "private");
+const LOCAL_LEDGER = path.join(PRIVATE_DIR, "ledger.json");
 
 // ---------- 参数：命令行显式给了已知子命令就用它，否则读 career/cmd.json ----------
 // （ego-browser 的 -- 传参会被吞，所以浏览器里仍靠 cmd.json；本地 node 直接跑时命令行优先）
-const KNOWN_CMD = new Set(["notion", "gates", "scan", "parse", "verify", "apply", "followup", "help"]);
+const KNOWN_CMD = new Set(["setup", "doctor", "login", "run", "notion", "gates", "scan", "parse", "verify", "apply", "followup", "help"]);
 let A = {};
 const a0 = argv(process.argv.slice(2));
 let J = {};
@@ -49,6 +54,12 @@ const err = (...x) => console.error(...x);
 function help() {
   log(`career.mjs —— 求职自动化统一入口
 
+  setup  --resume 文件 --cities "城市1,城市2" --directions "方向1,方向2"
+         --salary-min 10 --salary-max 20 --max-jobs 10 [--force]
+  doctor                          检查初始化、简历、事实和 BOSS 配置
+  login  --plat boss [--check 1] 扫码登录 BOSS，或检查是否已登录
+  run    --plat boss --cities "城市1,城市2" --range 0-5
+                                 单城市完成扫岗、初筛和详情核验，不发送
   notion pull                     拉全库台账 → runs/<date>/notion-all.json
   notion index                    打印台账统计
   gates                           打印当前门禁
@@ -65,6 +76,80 @@ function help() {
                  单遍完成「核查 + 发送 + 定向回读」：会话只定位一次（BOSS 走索引跳转），
                  plan 条目自带 msg：{id,co,role,msg,round,plat}；--dry 1 只核查不发送
   followup send  --plat boss|liepin --round 1 [--ids approved.json] [--gap 12-16]`);
+}
+
+async function cmdSetup() {
+  const result = await setupWorkflow({
+    careerRoot: CAREER,
+    resume: A.resume,
+    cities: A.cities,
+    directions: A.directions,
+    keywords: A.keywords,
+    industries: A.industries,
+    salaryMin: A["salary-min"],
+    salaryMax: A["salary-max"],
+    floorRejectK: A["floor-reject"],
+    gradYears: A["grad-years"],
+    maxYearsMin: A["max-years"],
+    maxJobs: A["max-jobs"],
+    platform: A.plat || "boss",
+    force: A.force === true || A.force === "1",
+  });
+  log("初始化完成：");
+  log(JSON.stringify(result, null, 2));
+  log("下一步：Agent 读取 private/resume.txt，生成并请用户确认 private/facts.json。");
+}
+
+async function cmdDoctor() {
+  const result = await doctor({ careerRoot: CAREER });
+  for (const check of result.checks) {
+    log(`${check.ok ? "PASS" : "FAIL"} ${check.name}${check.detail ? ` - ${check.detail}` : ""}`);
+  }
+  if (!result.ok) process.exitCode = 1;
+}
+
+async function requireOnboardingReady() {
+  const setupExists = await fs.access(path.join(PRIVATE_DIR, "setup.json")).then(() => true, () => false);
+  if (!setupExists) return;
+  const result = await doctor({ careerRoot: CAREER });
+  if (!result.ok) {
+    throw new Error("doctor 未通过：完成简历事实确认和配置后再执行此命令");
+  }
+}
+
+async function cmdLogin() {
+  const plat = String(A.plat || "boss").toLowerCase();
+  if (plat !== "boss") return err("当前客户试用版仅支持 BOSS 登录");
+  const task = await openTask("career login");
+  const page = await singlePage(task);
+  await page.goto("https://www.zhipin.com/web/geek/job", { timeout: 60000 }).catch(() => {});
+  await wait(4000);
+  const risk = await riskOf(page);
+  if (!risk.login) {
+    log("BOSS 已登录");
+    return;
+  }
+  if (String(A.check || "") === "1") {
+    err("BOSS 尚未登录");
+    process.exitCode = 1;
+    return;
+  }
+  log("需要在浏览器中扫码登录 BOSS；完成后回到对话确认。");
+  await task.handOff();
+}
+
+async function cmdRun() {
+  await requireOnboardingReady();
+  const plat = String(A.plat || "boss").toLowerCase();
+  if (plat !== "boss") return err("当前 run 仅支持 BOSS");
+  if (!A.cities) return err("run 需要 --cities");
+  cmdGates();
+  await cmdScan();
+  A.in = `scan-${plat}.json`;
+  await cmdParse();
+  if (!A.range) A.range = "0-5";
+  await cmdVerify();
+  log("准备完成：请 Agent 读取 verify-boss.json，生成候选话术并先运行 --dry。");
 }
 
 // ---------- notion ----------
@@ -333,8 +418,9 @@ async function cmdParse() {
   const day = await dayDir();
   const files = (A.in || "").split(",").filter(Boolean);
   const scanFiles = files.length ? files : ["scan-boss.json", "scan-liepin.json"];
-  const lib = (await readJson(day + "notion-all.json", null)) || [];
-  if (!lib.length) return err("缺台账快照：先跑 notion pull");
+  const snapshot = await readJson(day + "notion-all.json", null);
+  const lib = snapshot ?? (notionEnabled() ? null : await readLocalLedger(LOCAL_LEDGER));
+  if (lib === null) return err("缺台账快照：先跑 notion pull");
   const library = buildLibrary(lib);
   const seen = new Set();
   const keep = [], drop = {};
@@ -602,6 +688,7 @@ async function fillSalutation(page, plat, j) {
 }
 
 async function cmdApply() {
+  await requireOnboardingReady();
   const cfg = await loadConfig();
   const plat = (A.plat || "boss").toUpperCase();
   // 猎聘合并模式：一次访问同时完成「核验 + 投递」。
@@ -856,37 +943,59 @@ async function cmdApply() {
   const toWrite = rs.out.filter((r) => r.status === "sent" && !r.written);
   if (toWrite.length) {
     log("回写台账:", toWrite.length);
-    await page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
-    await wait(6000);
     let ok = 0;
-    for (const r of toWrite) {
-      const who = r.quality?.alias || "";
-      const note = [
-        `${today()} ${plat === "BOSS" ? "BOSS" : "猎聘"}投递（career.mjs apply${r.merged ? "，合并模式：核验+投递同次访问" : ""}）。`,
-        who ? `平台简称：${who}。` : "",
-        `三重校验：${r.note}。`,
-        r.quality?.stage ? `公司质地：${r.quality.stage}/${r.quality.size || "?"}。` : "",
-        r.merged && r.salaryFinal && r.salaryFinal !== r.salary ? `详情薪资：${r.salaryFinal}。` : "",
-      ].join("");
-      const st = await createRow(page, {
-        岗位: r.title,
-        公司: r.co,
-        报价: r.salary || "",
-        投递途径: plat === "BOSS" ? "BOSS直聘" : "猎聘",
-        状态: "已投递",
-        真实进展: "已投递",
-        链接: r.href,
-        备注: note,
-        投递日期: today(),
-        下次跟进: addDays(3),
-        // 具体方向从招呼语 industry 带过来；没有就留空。
-        ...(r.industry ? { 具体方向: r.industry } : {}),
-      }).catch(() => 0);
-      if (st === 200) {
+    if (notionEnabled()) {
+      await page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+      await wait(6000);
+      for (const r of toWrite) {
+        const who = r.quality?.alias || "";
+        const note = [
+          `${today()} ${plat === "BOSS" ? "BOSS" : "猎聘"}投递（career.mjs apply${r.merged ? "，合并模式：核验+投递同次访问" : ""}）。`,
+          who ? `平台简称：${who}。` : "",
+          `三重校验：${r.note}。`,
+          r.quality?.stage ? `公司质地：${r.quality.stage}/${r.quality.size || "?"}。` : "",
+          r.merged && r.salaryFinal && r.salaryFinal !== r.salary ? `详情薪资：${r.salaryFinal}。` : "",
+        ].join("");
+        const st = await createRow(page, {
+          岗位: r.title,
+          公司: r.co,
+          报价: r.salary || "",
+          投递途径: plat === "BOSS" ? "BOSS直聘" : "猎聘",
+          状态: "已投递",
+          真实进展: "已投递",
+          链接: r.href,
+          备注: note,
+          投递日期: today(),
+          下次跟进: addDays(3),
+          ...(r.industry ? { 具体方向: r.industry } : {}),
+        }).catch(() => 0);
+        if (st === 200) {
+          r.written = true;
+          ok++;
+        }
+        await wait(260);
+      }
+    } else {
+      for (const r of toWrite) {
+        const row = await upsertApplication(LOCAL_LEDGER, {
+          id: localRecordId(r),
+          co: r.co,
+          role: r.title,
+          st: "已投递",
+          prog: "已投递",
+          link: r.href,
+          applied: today(),
+          next: addDays(3),
+          note: r.note,
+          price: r.salary || "",
+          dir: r.industry || "",
+          way: plat === "BOSS" ? "BOSS直聘" : "猎聘",
+        });
+        r.localId = row.id;
+        r.id = row.id;
         r.written = true;
         ok++;
       }
-      await wait(260);
     }
     await rs.save();
     log(`回写完成 ${ok}/${toWrite.length}（已成功的不重复写）`);
@@ -899,10 +1008,12 @@ async function cmdApply() {
 const dateStr = (x) => (x && typeof x === "object" ? x.start || "" : String(x || ""));
 
 async function cmdFollowup() {
+  await requireOnboardingReady();
   const cfg = await loadConfig();
   const d = await dayDir();
-  const rows = await readJson(d + "notion-all.json", null);
-  if (!rows) return err("缺台账快照：先跑 notion pull");
+  const snapshotRows = await readJson(d + "notion-all.json", null);
+  const rows = snapshotRows ?? (notionEnabled() ? null : await readLocalLedger(LOCAL_LEDGER));
+  if (rows === null) return err("缺台账快照：先跑 notion pull");
 
   if (sub === "prep") {
     // 逾期候选：状态=已投递/跟进第一轮 且 下次跟进 ≤ 今天
@@ -1047,24 +1158,38 @@ async function cmdFollowup() {
     if (!dry) {
       const toWrite = rs.out.filter((r) => r.status === "sent" && !r.written);
       if (toWrite.length) {
-        await page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
-        await wait(4000);
-        for (const r of toWrite) {
-          r.http = await setProps(page, r.id, followupOps(r.round || 1, today(), addDays(7))).catch(() => 0);
-          await wait(220);
+        if (notionEnabled()) {
+          await page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+          await wait(4000);
+          for (const r of toWrite) {
+            r.http = await setProps(page, r.id, followupOps(r.round || 1, today(), addDays(7))).catch(() => 0);
+            await wait(220);
+          }
+        } else {
+          for (const r of toWrite) {
+            await markLocalFollowup(LOCAL_LEDGER, r.id, {
+              round: r.round || 1,
+              date: today(),
+              next: (r.round || 1) === 1 ? addDays(7) : "",
+            });
+            r.written = true;
+          }
         }
       }
       const sent = rs.out.filter((r) => r.status === "sent");
       if (sent.length) {
-        const back = await readRows(page, sent.map((r) => r.id)).catch(() => []);
+        const back = notionEnabled()
+          ? await readRows(page, sent.map((r) => r.id)).catch(() => [])
+          : await readLocalRows(LOCAL_LEDGER, sent.map((r) => r.id));
         const byId = new Map(back.map((x) => [x.id, x]));
         let pass = 0;
         for (const r of sent) {
           const b = byId.get(r.id);
           const want = (r.round || 1) === 1 ? "跟进第一轮" : "跟进第二轮";
           const r1ok = (r.round || 1) === 1 ? b?.r1 === today() : true;
-          r.readback = b ? { st: b.st, prog: b.prog, r1: b.r1, next: b.next } : null;
-          r.verified = !!b && b.st === want && b.prog === "跟进中" && r1ok;
+          const r2ok = (r.round || 1) === 2 ? b?.r2 === today() : true;
+          r.readback = b ? { st: b.st, prog: b.prog, r1: b.r1, r2: b.r2, next: b.next } : null;
+          r.verified = !!b && b.st === want && b.prog === "跟进中" && r1ok && r2ok;
           if (r.verified) pass++;
         }
         await rs.save();
@@ -1271,17 +1396,29 @@ async function cmdFollowup() {
     const toWrite = rs.out.filter((r) => r.status === "sent" && !r.written);
     if (toWrite.length) {
       log("回写 Notion:", toWrite.length);
-      page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
-      await wait(6000);
       let ok = 0;
-      for (const r of toWrite) {
-        const ops = followupOps(r.round || round, today(), addDays(7));
-        const st = await setProps(page, r.id, ops).catch(() => 0);
-        if (st === 200) {
+      if (notionEnabled()) {
+        page.goto(NOTION.ledgerPage, { waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {});
+        await wait(6000);
+        for (const r of toWrite) {
+          const ops = followupOps(r.round || round, today(), addDays(7));
+          const st = await setProps(page, r.id, ops).catch(() => 0);
+          if (st === 200) {
+            r.written = true;
+            ok++;
+          }
+          await wait(220);
+        }
+      } else {
+        for (const r of toWrite) {
+          await markLocalFollowup(LOCAL_LEDGER, r.id, {
+            round: r.round || round,
+            date: today(),
+            next: (r.round || round) === 1 ? addDays(7) : "",
+          });
           r.written = true;
           ok++;
         }
-        await wait(220);
       }
       await rs.save();
       log(`回写完成 ${ok}/${toWrite.length}`);
@@ -1289,7 +1426,9 @@ async function cmdFollowup() {
     // 定向回读：只取本批 sent 的 id，不拉全库（12-09 提速；pullAll 会间歇返回 0 条空转）
     const sentRows = rs.out.filter((r) => r.status === "sent");
     if (sentRows.length) {
-      const back = await readRows(page, sentRows.map((r) => r.id)).catch(() => []);
+      const back = notionEnabled()
+        ? await readRows(page, sentRows.map((r) => r.id)).catch(() => [])
+        : await readLocalRows(LOCAL_LEDGER, sentRows.map((r) => r.id));
       const byId = new Map(back.map((x) => [x.id, x]));
       let pass = 0;
       for (const r of sentRows) {
@@ -1343,6 +1482,18 @@ async function runOne(item) {
   cmd = item.cmd || "help";
   sub = item.sub || "";
   switch (cmd) {
+    case "setup":
+      await cmdSetup();
+      break;
+    case "doctor":
+      await cmdDoctor();
+      break;
+    case "login":
+      await cmdLogin();
+      break;
+    case "run":
+      await cmdRun();
+      break;
     case "notion":
       await cmdNotion();
       break;

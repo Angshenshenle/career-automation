@@ -37,16 +37,67 @@ description: 执行可审计的求职扫岗、投递、跟进和台账对账工�
 → 读取 runs/YYYY-MM-DD/ 下的结果文件
 ```
 
+## 新用户初始化
+
+用户提供简历路径、意向城市、岗位方向和 BOSS 账号时，先执行：
+
+```text
+setup
+→ Agent 提取并确认履历事实
+→ doctor
+→ login
+→ run
+```
+
+### setup
+
+```bash
+node career.mjs setup \
+  --resume "C:\path\resume.pdf" \
+  --cities "上海,杭州" \
+  --directions "AI产品经理,FDE" \
+  --salary-min 10 \
+  --salary-max 20 \
+  --max-jobs 10
+```
+
+初始化后：
+
+1. 读取 `private/resume.txt`；
+2. 提取 3–5 条可验证事实；
+3. 让用户逐条确认；
+4. 写入 `private/facts.json` 并设置 `confirmed=true`；
+5. 根据简历和用户目标提出 2–4 个岗位方向，写入 `config.json#bossKws`；
+6. 不得编造履历，不得把简历内容写入公开仓库。
+
+### doctor
+
+`doctor` 必须全部通过后才允许扫岗和投递。重点检查：
+
+- 简历文本；
+- 用户确认的履历事实；
+- 城市和搜索词；
+- 存储模式；
+- Node.js 版本。
+
+### login
+
+BOSS 需要用户扫码。Agent打开登录页后调用 `handOff()`，用户完成扫码，下一次用 `--check 1` 验证登录。不得索取账号密码。
+
+### run
+
+`run` 只执行“扫岗、初筛、详情核验”，不发送消息。它输出候选，之后仍须生成单岗位话术并先 dry-run。
+
 ## 每次开工前必须完成
 
-1. 判断本次模式：`scan`、`apply`、`followup` 或 `reconcile`。
+1. 判断本次模式：`setup`、`doctor`、`login`、`run`、`scan`、`apply`、`followup` 或 `reconcile`。
 2. 读取当前用户指令和 `config.json#profile`。
-3. 先执行 `notion pull`，取得当天最新台账快照。
+3. Notion 模式先执行 `notion pull`；本地模式读取 `private/ledger.json`。
 4. 读取总索引中的今日已完成、未完成、失败和待人工事项。
 5. 检查是否存在另一个正在执行的 Agent。当前版本没有可靠的跨进程锁时，禁止多个 Agent 同时操作同一账号。
 6. 外部发送前确认处于工作日 `09:00–11:00` 或 `14:00–16:00`；不在窗口内时只准备，不发送。
 
-如果 `notion pull` 返回 0 条，而当天已有旧快照，视为疑似 Notion 故障：保留旧快照并停止，不得用空数据覆盖。
+Notion 模式如果 `notion pull` 返回 0 条，而当天已有旧快照，视为疑似 Notion 故障：保留旧快照并停止，不得用空数据覆盖。
 
 ## 模式一：扫岗与候选生成
 
