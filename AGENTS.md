@@ -7,3 +7,5 @@ Before changing behavior:
 3. Never commit credentials, cookies, personal tracker identifiers, or real run evidence.
 4. Add or update a test when changing deduplication, state transitions, approval, retry, or verification behavior.
 5. Do not claim completion when only a script return value was observed.
+6. Keep customer onboarding BOSS-only until the complete flow has been validated end to end.
+7. Never commit `private/`, resumes, extracted resume text, facts, or local ledger data.

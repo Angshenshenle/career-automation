@@ -5,6 +5,7 @@ config.json
 cmd.json
 cmd.json.bak
 approved.json
+private/
 node_modules/
 dist/
 coverage/

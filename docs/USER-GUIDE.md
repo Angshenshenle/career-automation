@@ -37,6 +37,7 @@
 cd D:\codex
 git clone https://github.com/Angshenshenle/career-automation.git
 cd career-automation
+npm install
 npm run check
 npm test
 ```
@@ -47,7 +48,35 @@ npm test
 - 自动测试全部通过；
 - 工作区没有个人配置。
 
-## 四、复制 Notion 模板
+## 四、一键初始化
+
+客户试用版默认使用本地台账：
+
+```powershell
+node career.mjs setup `
+  --resume "C:\path\resume.pdf" `
+  --cities "上海,杭州" `
+  --directions "AI产品经理,FDE" `
+  --salary-min 10 `
+  --salary-max 20 `
+  --max-jobs 10
+```
+
+Agent 随后读取 `private/resume.txt`，提取 3–5 条可验证事实，写入 `private/facts.json`，并让用户确认。
+
+初始化会创建：
+
+- `config.json`；
+- `cmd.json`；
+- `approved.json`；
+- `private/resume.txt`；
+- `private/facts.json`；
+- `private/setup.json`；
+- `private/ledger.json`（初始为空，投递后追加）。
+
+这些文件全部不会进入 Git。
+
+## 五、复制 Notion 模板（可选）
 
 1. 打开上面的 Notion 模板页；
 2. 点击右上角 `Duplicate`；
@@ -59,7 +88,7 @@ npm test
 
 不同工作区和复制后的数据库可能拥有不同字段内部键，不能直接复用其他人的 `config.json`。
 
-## 五、创建私有配置
+## 六、手动创建私有配置
 
 ```powershell
 Copy-Item config.example.json config.json
@@ -96,7 +125,7 @@ git status
 
 个人简历、真实履历事实和目标公司清单应保存在私有工作区，不进入公开仓库。
 
-## 六、只读验收
+## 七、只读验收
 
 先运行门禁：
 
@@ -119,7 +148,7 @@ git status
 
 如果返回 0 条，立即停止。检查 collection、view、页面、字段键和 Notion 登录状态，不得把空快照当成“没有岗位”。
 
-## 七、第一次扫岗
+## 八、第一次扫岗
 
 第一次只选择一个意向城市，不要直接运行全量扫岗。
 
@@ -145,7 +174,7 @@ git status
 
 出现验证码、登录失效或风控页面时立即停止。不要通过连续重试绕过限制。
 
-## 八、投递前 dry-run
+## 九、投递前 dry-run
 
 为一个已核验岗位准备招呼语文件：
 
@@ -177,7 +206,7 @@ git status
 
 只有当结果为 `dry-ok` 时，才允许进入人工确认。
 
-## 九、真实投递
+## 十、真实投递
 
 真实发送前必须确认：
 
@@ -198,7 +227,7 @@ git status
 
 脚本返回成功不能替代页面和台账回读。
 
-## 十、跟进
+## 十一、跟进
 
 生成逾期候选：
 
@@ -239,7 +268,7 @@ git status
 - 第二轮日期为实际发送日期；
 - 下次跟进已清空。
 
-## 十一、安全边界
+## 十二、安全边界
 
 1. 不共享招聘账号。
 2. 不共享 Cookie、Token、密码和浏览器配置。
@@ -252,7 +281,7 @@ git status
 9. 不绕过平台限制或访问控制。
 10. 发现异常时先保留证据，不连续重试。
 
-## 十二、常见问题
+## 十三、常见问题
 
 ### `notion pull` 返回 0 条
 
@@ -274,15 +303,14 @@ git status
 
 必须回读数据库。接口成功不等于页面真正落库。
 
-## 十三、当前产品化限制
+## 十四、当前产品化限制
 
 在向非技术用户开放前，还应完成：
 
 - Notion schema 自动发现；
-- `doctor` 环境检查；
 - 真实发送默认关闭，显式发送开关；
-- 投递后自动回读新行 ID；
-- 第二轮跟进日期自动回读；
-- dry 结果与真实执行结果分文件保存；
+- BOSS 的自动化端到端客户验收；
+- apply 的 dry 结果与真实执行结果分文件保存；
+- 扫描版 PDF 的 OCR 支持；
 - 公开模板访问和许可证说明；
 - 安装视频和支持边界。
