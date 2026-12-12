@@ -88,11 +88,27 @@ BOSS 需要用户扫码。Agent打开登录页后调用 `handOff()`，用户完�
 
 `run` 只执行“扫岗、初筛、详情核验”，不发送消息。它输出候选，之后仍须生成单岗位话术并先 dry-run。
 
+## 客户实验版：Notion Connector
+
+客户实验版默认使用 `storage.mode = "connector"`。不要把 Internal Integration、Token、space、collection 或字段内部键交给客户配置。
+
+1. 确认 Agent 已连接 Notion；
+2. 让用户在 Connector 授权页选择包含“机会与投递追踪”的页面；
+3. 使用 Notion Connector 搜索并读取该数据库；
+4. 按字段名称读取 schema，不依赖内部字段键；
+5. 查重前拉取最新投递，并转换为 `runs/YYYY-MM-DD/notion-all.json` 的本地快照；
+6. 投递或跟进先写入本地 `private/ledger.json`；
+7. 通过 Connector 将发送结果写回 Notion；
+8. 写回后重新读取对应记录，验证状态、真实进展、日期和链接；
+9. Connector 不可用时停止同步，不得声称 Notion 已更新。
+
+不要创建专用的运行控制数据库。当前无人监督运行状态保存在 `private/run-state.json`；Notion 只保存投递台账和必要的批次摘要。
+
 ## 每次开工前必须完成
 
 1. 判断本次模式：`setup`、`doctor`、`login`、`run`、`scan`、`apply`、`followup` 或 `reconcile`。
 2. 读取当前用户指令和 `config.json#profile`。
-3. Notion 模式先执行 `notion pull`；本地模式读取 `private/ledger.json`。
+3. `connector` 模式先通过 Agent 的 Notion Connector 拉取最新台账并生成本地快照；`local` 模式读取 `private/ledger.json`；`notion` 高级模式才执行 `notion pull`。
 4. 读取总索引中的今日已完成、未完成、失败和待人工事项。
 5. 检查是否存在另一个正在执行的 Agent。当前版本没有可靠的跨进程锁时，禁止多个 Agent 同时操作同一账号。
 6. 外部发送前确认处于工作日 `09:00–11:00` 或 `14:00–16:00`；不在窗口内时只准备，不发送。

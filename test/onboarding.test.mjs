@@ -29,7 +29,7 @@ test("setup creates local config and doctor waits for confirmed facts", async (t
   assert.equal(created.maxJobsPerBatch, 5);
 
   const config = JSON.parse(await fs.readFile(path.join(root, "config.json"), "utf8"));
-  assert.equal(config.storage.mode, "local");
+  assert.equal(config.storage.mode, "connector");
   assert.equal(config.bossCities.length, 2);
 
   const first = await doctor({ careerRoot: root });

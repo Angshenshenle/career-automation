@@ -1,5 +1,8 @@
 {
   "_note": "复制为 config.json 后填写。config.json 已被 .gitignore 排除。",
+  "storage": {
+    "mode": "connector"
+  },
   "bossCities": [
     ["示例城市", "BOSS_CITY_CODE"]
   ],
@@ -63,33 +66,5 @@
       ]
     }
   },
-  "notion": {
-    "space": "YOUR_NOTION_SPACE_ID",
-    "uid": "YOUR_NOTION_USER_ID",
-    "collection": "YOUR_COLLECTION_ID",
-    "view": "YOUR_VIEW_ID",
-    "indexPage": "YOUR_INDEX_PAGE_ID",
-    "ledgerPage": "https://www.notion.so/YOUR_LEDGER_PAGE_ID",
-    "headers": {
-      "notion-client-version": "YOUR_CLIENT_VERSION",
-      "notion-audit-log-platform": "web",
-      "x-notion-cell-hint": "YOUR_CELL_HINT",
-      "x-notion-cell-hint-source": "space-id-mapping"
-    },
-    "K": {
-      "st": "YOUR_STATE_KEY",
-      "prog": "YOUR_PROGRESS_KEY",
-      "r1": "YOUR_FOLLOWUP_1_KEY",
-      "r2": "YOUR_FOLLOWUP_2_KEY",
-      "next": "YOUR_NEXT_DATE_KEY",
-      "note": "YOUR_NOTE_KEY",
-      "co": "YOUR_COMPANY_KEY",
-      "role": "title",
-      "link": "YOUR_LINK_KEY",
-      "applied": "YOUR_APPLIED_DATE_KEY",
-      "price": "YOUR_SALARY_KEY",
-      "dir": "YOUR_DIRECTION_KEY",
-      "way": "YOUR_CHANNEL_KEY"
-    }
-  }
+  "notion": {}
 }

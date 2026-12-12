@@ -48,6 +48,18 @@ npm run check
 npm test
 ```
 
+## Notion 接入方式
+
+客户实验版默认使用 `connector`：
+
+- 客户在 Agent 中点击连接 Notion 并完成授权；
+- Agent 负责搜索和读取“机会与投递追踪”；
+- Agent 按字段名称读写，不使用字段内部键；
+- 本地 `private/ledger.json` 作为执行缓冲；
+- 每次投递或跟进后，由 Agent 将结果同步回 Notion 并回读。
+
+客户不需要创建 Internal Integration、复制 Token 或填写数据库 ID。
+
 ## 客户试用流程
 
 ```bash

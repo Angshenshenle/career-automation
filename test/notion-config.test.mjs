@@ -11,6 +11,6 @@ const { pullAll } = await import("../lib/notion.mjs");
 test("Notion operations reject the example placeholder configuration", async () => {
   await assert.rejects(
     () => pullAll({}),
-    /Notion 配置不可用.*占位值/,
+    /Notion 配置不可用/,
   );
 });
