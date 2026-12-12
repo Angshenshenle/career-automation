@@ -79,7 +79,7 @@ node career.mjs run --plat boss --cities "上海,杭州" --range 0-5
 
 编辑 `config.json#profile`：
 
-- 薪资重叠区间和最低下限；
+- 薪资目标区间；
 - 允许与拒绝的城市；
 - 岗位方向与行业偏好；
 - 工作年限、毕业届别和学历条件；

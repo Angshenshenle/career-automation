@@ -30,8 +30,7 @@
   "profile": {
     "salary": {
       "overlapLowK": 10,
-      "overlapHighK": 20,
-      "floorRejectK": 8
+      "overlapHighK": 20
     },
     "region": {
       "allowCities": [
