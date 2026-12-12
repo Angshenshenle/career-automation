@@ -67,8 +67,10 @@ node career.mjs setup \
 2. 提取 3–5 条可验证事实；
 3. 让用户逐条确认；
 4. 写入 `private/facts.json` 并设置 `confirmed=true`；
-5. 根据简历和用户目标提出 2–4 个岗位方向，写入 `config.json#bossKws`；
+5. 根据简历和用户目标提出岗位角色词与行业词，同时写入 `config.json#profile.directions` 和 `config.json#bossKws`；
 6. 不得编造履历，不得把简历内容写入公开仓库。
+
+`profile.directions` 非空时，会作为卡片初筛的角色与行业允许词。例如电气方向应同时包含“电气工程师、设备维护、自动化技术员、电气自动化、机械设备、工业自动化”等。只写宽泛城市或无关热词会造成误放行；为空时才回退到仓库原有的 AI 岗规则。
 
 ### doctor
 
