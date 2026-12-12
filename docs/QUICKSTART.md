@@ -12,7 +12,7 @@ npm test
 
 ## 2. 一键初始化本地工作流
 
-客户试用版默认使用本地台账，不要求先配置 Notion：
+客户试用版默认使用 Agent 的 Notion Connector，并以本地台账作为执行缓冲：
 
 ```bash
 node career.mjs setup \
@@ -54,13 +54,18 @@ node career.mjs run --plat boss --cities "上海,杭州" --range 0-5
 
 该命令只执行扫岗、初筛和详情核验，不发送消息。
 
-## 可选：同步 Notion
+## 连接 Notion
 
-打开 [求职自动化 · 交付包（模板）](https://app.notion.com/p/429769092a8281d0a317d67b4f5f5e71)，点击 `Duplicate` 复制到自己的工作区。
+客户实验版使用 Agent 自带的 Notion Connector：
 
-模板数据库不包含真实投递记录。若链接不可访问，可根据 [模板 schema](../templates/notion-career-tracker.schema.json) 手动创建数据库。完整说明见 [用户指南](USER-GUIDE.md)。
+1. 在 Agent 中点击“连接 Notion”；
+2. 登录并授权；
+3. 选择“求职自动化工作台”或“机会与投递追踪”；
+4. Agent 自动读取字段并同步记录。
 
-### 手动创建私有配置
+不需要创建 Internal Integration、复制 Token 或填写数据库 ID。
+
+### 可选：本地运行
 
 ```text
 复制 config.example.json → config.json
@@ -81,18 +86,6 @@ node career.mjs run --plat boss --cities "上海,杭州" --range 0-5
 - 不接受的融资阶段和公司规模。
 
 个人简历、真实履历事实和招呼语不放入 Skill，应保存在私有工作区。
-
-### 配置 Notion
-
-编辑 `config.json#notion`，填写自己的：
-
-- space id；
-- user id；
-- collection id 与 view id；
-- 台账页面；
-- 字段内部键。
-
-字段内部键会随数据库模板变化。复制模板后应重新读取实际 schema，不能直接沿用示例占位值。
 
 ### 先运行只读命令
 

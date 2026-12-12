@@ -50,7 +50,7 @@ npm test
 
 ## 四、一键初始化
 
-客户试用版默认使用本地台账：
+客户试用版默认使用 Agent Notion Connector，并以本地台账作为执行缓冲：
 
 ```powershell
 node career.mjs setup `
@@ -76,17 +76,26 @@ Agent 随后读取 `private/resume.txt`，提取 3–5 条可验证事实，写�
 
 这些文件全部不会进入 Git。
 
-## 五、复制 Notion 模板（可选）
+## 五、连接 Notion
 
-1. 打开上面的 Notion 模板页；
-2. 点击右上角 `Duplicate`；
-3. 复制到使用者自己的工作区；
-4. 确认台账数据库为空；
-5. 从数据库 URL 获取 collection id 和 view id；
-6. 从工作区获取 space id 和 user id；
-7. 读取当前数据库的字段内部键。
+客户实验版使用 Agent 自带的 Notion Connector，不创建 Internal Integration。
 
-不同工作区和复制后的数据库可能拥有不同字段内部键，不能直接复用其他人的 `config.json`。
+客户只需：
+
+1. 在 Agent 中点击“连接 Notion”；
+2. 登录并授权；
+3. 选择“求职自动化工作台”或“机会与投递追踪”；
+4. 确认 Agent 找到台账数据库。
+
+Agent 随后：
+
+- 按字段名称读取 schema；
+- 拉取最新投递用于查重；
+- 执行前把 Connector 数据转换为本地快照；
+- 执行后把本地结果写回 Notion；
+- 写入后回读确认。
+
+不需要填写 Token、space、collection、view 或字段内部键。
 
 ## 六、手动创建私有配置
 
@@ -113,15 +122,6 @@ git status
 - 毕业届别；
 - 学历和工具门槛；
 - 不接受的融资阶段与公司规模。
-
-填写 `config.json#notion`：
-
-- space；
-- user；
-- collection；
-- view；
-- 页面；
-- 字段内部键 `K`。
 
 个人简历、真实履历事实和目标公司清单应保存在私有工作区，不进入公开仓库。
 
