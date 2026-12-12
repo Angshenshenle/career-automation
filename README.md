@@ -47,6 +47,12 @@ npm run check
 npm test
 ```
 
+## 给其他使用者
+
+- [完整使用指南](docs/USER-GUIDE.md)
+- [可复制的 Notion 空模板](https://app.notion.com/p/429769092a8281d0a317d67b4f5f5e71)
+- [模板字段 schema](templates/notion-career-tracker.schema.json)
+
 完整配置步骤见 [QUICKSTART](docs/QUICKSTART.md)，设计说明见 [架构](docs/architecture.md)。
 
 ## 运行环境

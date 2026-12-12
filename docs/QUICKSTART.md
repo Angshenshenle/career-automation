@@ -9,7 +9,13 @@ npm run check
 npm test
 ```
 
-## 2. 创建私有配置
+## 2. 复制 Notion 空模板
+
+打开 [求职自动化 · 交付包（模板）](https://app.notion.com/p/429769092a8281d0a317d67b4f5f5e71)，点击 `Duplicate` 复制到自己的工作区。
+
+模板数据库不包含真实投递记录。若链接不可访问，可根据 [模板 schema](../templates/notion-career-tracker.schema.json) 手动创建数据库。完整说明见 [用户指南](USER-GUIDE.md)。
+
+## 3. 创建私有配置
 
 ```text
 复制 config.example.json → config.json
@@ -19,7 +25,7 @@ npm test
 
 这三个文件已经被 `.gitignore` 排除，不要强制提交。
 
-## 3. 填写个人筛选条件
+## 4. 填写个人筛选条件
 
 编辑 `config.json#profile`：
 
@@ -31,7 +37,7 @@ npm test
 
 个人简历、真实履历事实和招呼语不放入 Skill，应保存在私有工作区。
 
-## 4. 配置 Notion
+## 5. 配置 Notion
 
 编辑 `config.json#notion`，填写自己的：
 
@@ -43,7 +49,7 @@ npm test
 
 字段内部键会随数据库模板变化。复制模板后应重新读取实际 schema，不能直接沿用示例占位值。
 
-## 5. 先运行只读命令
+## 6. 先运行只读命令
 
 确认门禁：
 
@@ -59,7 +65,7 @@ npm test
 
 在完成只读验证前，不要执行 `apply` 或 `followup send`。
 
-## 6. 第一次扫岗
+## 7. 第一次扫岗
 
 ```json
 {"cmd":"scan","plat":"boss","batch":0}
@@ -67,7 +73,7 @@ npm test
 
 先扫 1–3 个城市，检查页面和结果后再继续。出现验证码、登录页或风控页时立即停止。
 
-## 7. 投递前
+## 8. 投递前
 
 完整顺序：
 
@@ -78,7 +84,7 @@ gates → notion pull → scan → parse → verify
 
 投递需要具体岗位和话术的明确批准。
 
-## 8. 跟进前
+## 9. 跟进前
 
 完整顺序：
 
