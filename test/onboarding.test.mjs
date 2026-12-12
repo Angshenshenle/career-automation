@@ -87,4 +87,6 @@ test("setup allows Agent to infer job directions after resume import", async (t)
   const config = JSON.parse(await fs.readFile(path.join(root, "config.json"), "utf8"));
   assert.deepEqual(config.bossKws, []);
   assert.equal(config.profile.salary.overlapHighK, 999);
+  const health = await doctor({ careerRoot: root });
+  assert.equal(health.checks.find((check) => check.name === "岗位方向").ok, false);
 });
