@@ -8,9 +8,10 @@ process.env.CAREER_CONFIG = path.join(root, "config.example.json");
 
 const { salaryOk, stageBad, screenCard, buildLibrary } = await import("../lib/gate.mjs");
 
-test("salary gate uses the configured overlap and floor", () => {
+test("salary gate uses the configured overlap", () => {
   assert.equal(salaryOk("12-18K"), true);
-  assert.equal(salaryOk("5-10K"), false);
+  assert.equal(salaryOk("5-10K"), true);
+  assert.equal(salaryOk("5-9K"), false);
   assert.equal(salaryOk("25-30K"), false);
   assert.equal(salaryOk("面议"), null);
 });

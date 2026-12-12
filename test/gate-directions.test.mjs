@@ -10,7 +10,7 @@ await fs.writeFile(
   configPath,
   JSON.stringify({
     profile: {
-      salary: { overlapLowK: 7, overlapHighK: 8, floorRejectK: 7 },
+      salary: { overlapLowK: 7, overlapHighK: 9 },
       region: { allowCities: ["芜湖", "合肥"], denyCities: [] },
       directions: [
         "电气工程师",
@@ -31,7 +31,7 @@ await fs.writeFile(
   "utf8",
 );
 process.env.CAREER_CONFIG = configPath;
-const { screenCard } = await import("../lib/gate.mjs");
+const { salaryOk, screenCard } = await import("../lib/gate.mjs");
 
 test.after(() => fs.rm(root, { recursive: true, force: true }));
 
@@ -50,4 +50,10 @@ test("configured directions allow electrical roles to pass the role gate", () =>
     );
     assert.equal(result.pass, true, `${title}: ${result.reason}`);
   }
+});
+
+test("salary ranges are accepted whenever they overlap the target range", () => {
+  assert.equal(salaryOk("6-8K"), true);
+  assert.equal(salaryOk("5-6K"), false);
+  assert.equal(salaryOk("10-12K"), false);
 });

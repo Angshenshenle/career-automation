@@ -252,7 +252,7 @@ async function cmdNotion() {
 // ---------- gates ----------
 function cmdGates() {
   const P = PROFILE;
-  log(`① 薪资：与 ${P.salary.overlapLowK}-${P.salary.overlapHighK}K 有重叠；下限低于 ${P.salary.floorRejectK}K 不投`);
+  log(`① 薪资：与 ${P.salary.overlapLowK}-${P.salary.overlapHighK}K 有重叠即投`);
   log(`② 地域：白名单 ${P.region.allowCities.length} 城 + 黑名单 ${P.region.denyCities.length} 城`);
   log(`   白名单: ${ALLOW.source.slice(0, 80)}...`);
   log(`   黑名单: ${DENY.source}`);
