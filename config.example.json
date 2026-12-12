@@ -1,0 +1,95 @@
+{
+  "_note": "复制为 config.json 后填写。config.json 已被 .gitignore 排除。",
+  "bossCities": [
+    ["示例城市", "BOSS_CITY_CODE"]
+  ],
+  "bossKws": [
+    "AI产品经理"
+  ],
+  "lpCities": [
+    ["示例城市", "LIEPIN_CITY_CODE"]
+  ],
+  "lpKws": [
+    "AI产品经理"
+  ],
+  "throttle": {
+    "bossScan": [1600, 2600],
+    "lpScan": [13000, 19000],
+    "bossDetail": [2400, 3400],
+    "lpDetail": [6000, 8000],
+    "betweenOwn": [12000, 16000],
+    "betweenSends": [62000, 92000]
+  },
+  "tier1": [
+    "示例城市"
+  ],
+  "scanCities": [],
+  "profile": {
+    "salary": {
+      "overlapLowK": 10,
+      "overlapHighK": 20,
+      "floorRejectK": 8
+    },
+    "region": {
+      "allowCities": [
+        "示例城市"
+      ],
+      "denyCities": []
+    },
+    "industries": {
+      "prefer": [
+        "AI 应用"
+      ],
+      "fallback": "其他"
+    },
+    "directions": [
+      "AI产品经理",
+      "FDE"
+    ],
+    "hardFilters": {
+      "maxYearsMin": 2,
+      "gradYears": [2025],
+      "futureGradYears": [2026, 2027, 2028],
+      "education": "",
+      "profession": ""
+    },
+    "stage": {
+      "badStages": [
+        "天使轮",
+        "种子轮"
+      ],
+      "badSizes": [
+        "0-20人"
+      ]
+    }
+  },
+  "notion": {
+    "space": "YOUR_NOTION_SPACE_ID",
+    "uid": "YOUR_NOTION_USER_ID",
+    "collection": "YOUR_COLLECTION_ID",
+    "view": "YOUR_VIEW_ID",
+    "indexPage": "YOUR_INDEX_PAGE_ID",
+    "ledgerPage": "https://www.notion.so/YOUR_LEDGER_PAGE_ID",
+    "headers": {
+      "notion-client-version": "YOUR_CLIENT_VERSION",
+      "notion-audit-log-platform": "web",
+      "x-notion-cell-hint": "YOUR_CELL_HINT",
+      "x-notion-cell-hint-source": "space-id-mapping"
+    },
+    "K": {
+      "st": "YOUR_STATE_KEY",
+      "prog": "YOUR_PROGRESS_KEY",
+      "r1": "YOUR_FOLLOWUP_1_KEY",
+      "r2": "YOUR_FOLLOWUP_2_KEY",
+      "next": "YOUR_NEXT_DATE_KEY",
+      "note": "YOUR_NOTE_KEY",
+      "co": "YOUR_COMPANY_KEY",
+      "role": "title",
+      "link": "YOUR_LINK_KEY",
+      "applied": "YOUR_APPLIED_DATE_KEY",
+      "price": "YOUR_SALARY_KEY",
+      "dir": "YOUR_DIRECTION_KEY",
+      "way": "YOUR_CHANNEL_KEY"
+    }
+  }
+}

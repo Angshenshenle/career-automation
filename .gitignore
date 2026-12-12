@@ -1,6 +1,10 @@
 .env
 .env.*
 !.env.example
+config.json
+cmd.json
+cmd.json.bak
+approved.json
 node_modules/
 dist/
 coverage/
